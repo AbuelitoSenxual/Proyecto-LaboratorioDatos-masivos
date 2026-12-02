@@ -1,4 +1,7 @@
-version: '3.3'
+# Laboratorio Hadoop + Hive + Spark + Jupyter
+# Va dentro de la carpeta lab/ del repo. Arrancar con: ./lab.sh start
+#   ./datos          -> se ve como /hdfs_data dentro de los contenedores
+#   ./hive-site.xml  -> configuración de Hive para Spark
 services:
   namenode:
     image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
@@ -12,7 +15,7 @@ services:
       - CLUSTER_NAME=hadoop-cluster
     volumes:
       - hadoop_namenode:/hadoop/dfs/name
-      - ${HOME}/hdfs_data:/hdfs_data
+      - ./datos:/hdfs_data
 
   datanode:
     image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
@@ -23,7 +26,7 @@ services:
       - HDFS_CONF_dfs_replication=1
     volumes:
       - hadoop_datanode:/hadoop/dfs/data
-      - ${HOME}/hdfs_data:/hdfs_data
+      - ./datos:/hdfs_data
     depends_on:
       - namenode
 
@@ -40,7 +43,8 @@ services:
       - "8080:8080"
       - "7077:7077"
     volumes:
-      - ${HOME}/lab/hive-site.xml:/opt/bitnami/spark/conf/hive-site.xml
+      - ./hive-site.xml:/opt/bitnami/spark/conf/hive-site.xml
+      - ./datos:/hdfs_data
     depends_on:
       - namenode
       - datanode
@@ -58,8 +62,8 @@ services:
       - SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED=no
       - SPARK_SSL_ENABLED=no
     volumes:
-      - ${HOME}/lab/hive-site.xml:/opt/bitnami/spark/conf/hive-site.xml
-      - ${HOME}/hdfs_data:/hdfs_data
+      - ./hive-site.xml:/opt/bitnami/spark/conf/hive-site.xml
+      - ./datos:/hdfs_data
     depends_on:
       - spark-master
 
@@ -83,12 +87,16 @@ services:
       - "8888:8888"
     environment:
       - JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+      - SPARK_CONF_DIR=/home/jovyan/spark-conf
+    # Instala Java y PySpark (misma versión que el cluster: 3.5.1)
     command: >
-      bash -c "apt-get update && apt-get install -y openjdk-17-jre-headless && exec
-      /usr/local/bin/start-notebook.sh --NotebookApp.token='' --NotebookApp.password='' --NotebookApp.allow_origin='*'"
+      bash -c "apt-get update && apt-get install -y openjdk-17-jre-headless &&
+      pip install --no-cache-dir pyspark==3.5.1 &&
+      exec /usr/local/bin/start-notebook.sh --NotebookApp.token='' --NotebookApp.password='' --NotebookApp.allow_origin='*'"
     volumes:
-      - ${HOME}:/home/jovyan/work
-      - ${HOME}/lab/hive-site.xml:/usr/local/spark/conf/hive-site.xml
+      - ..:/home/jovyan/work
+      - ./datos:/hdfs_data
+      - ./hive-site.xml:/home/jovyan/spark-conf/hive-site.xml
     depends_on:
       - spark-master
 
