@@ -1,2 +1,8 @@
 .ipynb_checkpoints/
 lab/datos/SDSS_SpecObj_copia.csv
+notebooks/ml/*.csv
+notebooks/ml/*.parquet/
+notebooks/ml/pca_features*/
+notebooks/ml/*.zip
+notebooks/ml/*.npz
+lab/datos/T_F_DR14_ZooSpec_10000.csv
